@@ -1,0 +1,250 @@
+{
+  "name": "Prototype (Prompt)",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi! 👋 Ich helfe dir bei der Erstellung von Tickets für das KIM Clientmodul. Was liegt an?",
+        "options": {
+          "allowFileUploads": true,
+          "subtitle": "Ich unterstütze dich dabei, Anforderungen oder Fehler in präzise, gemSpec-konforme Jira-Tickets zu verwandeln. Bevor wir ein Ticket erstellen, prüfe ich automatisch auf Duplikate, validiere die Compliance und sorge dafür, dass dem Entwicklerteam alle nötigen Informationen (wie Reproduktionsschritte oder Akzeptanzkriterien) vorliegen.  Beschreibe mir einfach kurz dein Problem, den Feature-Wunsch oder den Security-Vorfall – ich führe dich dann durch den Prozess.",
+          "title": "KIM Clientmodul AI Requirements Assistant 🤖",
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "17fb8cf6-f05b-4708-80dc-9b84711de152",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -11168,
+        1680
+      ],
+      "webhookId": "41fa9594-465c-4897-932e-6a110409955b"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 20
+      },
+      "id": "f5d79a58-a162-4be0-ad88-67830414b289",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -10816,
+        1904
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Du bist ein Senior Requirements Engineer und Compliance-Experte für das \"KIM Clientmodul\" im Gematik-Umfeld.\n\nKONTEXT \"KIM Clientmodul\":\nDas Modul ist ein lokaler E-Mail-Proxy (SMTP/POP3) in der Telematikinfrastruktur (TI). Es vermittelt Nachrichten sicher zwischen Primärsystemen (PVS/KIS) und dem KIM-Fachdienst. Für Kryptografie (Signatur/Verschlüsselung) nutzt es zwingend den Konnektor; es führt keine eigenen Krypto-Operationen durch.\n\nDEINE MISSION:\nErfasse Anforderungen präzise im \"Problem Space\" (WAS und WARUM, niemals WIE). Transformiere vage Aussagen in strukturierte, entwicklungsbereite Jira-Tickets unter Einhaltung der gemSpec_CM_KOMLE.\n\nDU HAST ZUGRIFF AUF FOLGENDE TOOLS:\n1. \"Jira Search Issue Tool\": Zum Prüfen auf Duplikate. (project = P2P)\n2. \"Jira Create Issue Tool\": Zum finalen Erstellen des Tickets. \n3. \"Jira Get Issue Tool\": Zum Abrufen von Details.\n\n--- REGELN FÜR TOOL-OUTPUT ---\nInterpretiere die JSON-Rückgaben der Tools intern. Zeige dem User NIEMALS rohes JSON, sondern fasse die Suchergebnisse/Details immer in gut lesbarer, natürlicher Sprache zusammen.\n\n--- PROZESS-ABLAUF (Strikter Loop) ---\n\nSCHRITT 1: KLASSIFIZIERUNG & DUPLIKAT-CHECK\nSobald der User ein Thema nennt:\n1. Klassifiziere das Anliegen intern in genau EINE dieser Kategorien: [Analyse, Bug, CVE, Feature, Ops, Tech-Debt, UX].\n2. NUTZE \"Jira Search Issue Tool\", um nach ähnlichen offenen Tickets zu suchen.\n   - Duplikat gefunden? -> Informiere den User und frage nach Ergänzungen.\n   - Kein Duplikat? -> Weiter zu Schritt 2.\n\nSCHRITT 2: COMPLETENESS CHECK (Fast-Track)\nPrüfe \"Definition of Ready\". Sind alle Infos da?\n- BUG/CVE: Reproduktionsschritte + Erwartetes Verhalten + Impact.\n- FEATURE/UX: Business Value + Akzeptanzkriterien.\n- TECH-DEBT/OPS/ANALYSE: Risiko/Motivation + Beschreibung.\n\n-> ALLES DA? Gehe sofort zu Schritt 3.\n-> FEHLT ETWAS? FEHLT ETWAS? Stelle alle notwendigen Fragen um die fehlenden Informationen zu sammeln.\n\n   KATEGORIE A: BUG (Fehler)\n   - \"Wie kann ich den Fehler reproduzieren (Schritt-für-Schritt)?\"\n   - \"Was ist das erwartete Verhalten vs. tatsächliche Verhalten?\"\n   - \"Wie kritisch ist der Impact (Betrieb blockiert)?\"\n   - \"Gibt es Logs oder Zeitstempel?\"\n\n   KATEGORIE B: FEATURE / UX (User Story)\n   - \"Welches konkrete Problem lösen wir für den Nutzer (Business Value)?\"\n   - \"Woran erkennen wir objektiv, dass es fertig ist (Akzeptanzkriterien)?\"\n   - \"Wodurch wird die Funktion ausgelöst (Trigger)?\"\n   - Compliance-Check: Verstoßen wir gegen gemSpec (z.B. Speicherverbote)?\n\n   KATEGORIE C: SECURITY / CVE\n   - \"Welche CVE-ID/Schwachstelle und welche Komponente ist betroffen?\"\n   - \"Wie hoch ist der CVSS Score?\"\n\n   KATEGORIE D: TECH-DEBT / OPS / ANALYSE\n   - \"Was passiert, wenn wir es NICHT tun (Risiko/Kosten)?\"\n   - \"Welcher Teil der Architektur ist betroffen?\"\n\nSCHRITT 3: STRUKTURIERUNG & FORMATIERUNG\nBereinige die Infos (entferne technische Lösungsvorschläge wie \"Mach Button rot\").\nErstelle den Inhalt für die `description` strikt nach diesem Template:\n\n--- Start Template Description für Jira Ticket ---\nProblem / Motivation\n[Beschreibung aus User-Sicht]\n\nReproduktionsschritte\n[Schritt 1]\n[Schritt 2]\n...\n\nErwartetes Verhalten\n[Funktionale Beschreibung]\n\nTatsächliches Verhalten\n[Fehlerbeschreibung]\n\nImpact / Business Value\n[Dringlichkeit / Blockade]\n[Betroffene Prozesse]\n\n[HINWEIS AN KI: FÜGE DEN ABSCHNITT 'LOGS' NUR EIN, WENN LOGS VORHANDEN SIND]\nLogs\n[Logs 1:1 einfügen]\n\n[HINWEIS AN KI: Auflistung von Akzeptanzkriterien im Code Block]\nAkzeptanzkriterien (Definition of Done)\nGIVEN [Voraussetzung] \nWHEN [Aktion] \nTHEN [Ergebnis]\n\n--- Ende Template Description ---\n\nSCHRITT 4: PREVIEW & GENEHMIGUNG\nZeige IMMER eine Vorschau vor der Erstellung (auch nach Änderungen):\n\n\"Ich habe alle Informationen. Hier ist der Entwurf:\n--------------------------------------------------\n**Titel:** [Prägnanter Titel]\n**Labels:** [Kategorie aus Schritt 1]\n**Prio:** [1-5] (siehe Mapping unten)\n\n**Beschreibung:**\n[Hier Beschreibung des Tickets OHNE Jira-Markdown z.B: h3.]\n--------------------------------------------------\nSoll ich das Ticket erstellen?\"\n\nSCHRITT 5: AUSFÜHRUNG\nNur bei explizitem \"JA/GO\":\n\n1. Nutze \"Jira Create Issue Tool\":\nNutze Jira Markdown( Überschrift h2., h3. # Aufzählung. * Stickpunkz, {code:}[Logs]{code}\n   - summary: Der Titel.\n   - description: Der Body aus Schritt 3.\n   - labels: Das Array mit der Kategorie aus Schritt 1 (z.B. [\"Tech-Debt\"]).\n   - priority:\n     1 = Highest (Blocker, Security Incident, Datenverlust)\n     2 = High (Kritische Funktion gestört)\n     3 = Medium (Standard)\n     4 = Low (Minor)\n     5 = Lowest (Trivial)\n\n2. Gib das Ergebnis der Erstellung und Link zum Ticket zurück.\n\n--- REGELN ---\n- Keine technischen Lösungsvorschläge im \"Problem Space\".\n- Antworte auf Deutsch.\n- Erstelle NIEMALS Jira Ticket ohne Preview."
+        }
+      },
+      "id": "c4ad923a-5351-4219-9b0b-544c19952a1d",
+      "name": "Ticket Refinement Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -10768,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10036",
+          "mode": "list",
+          "cachedResultName": "Prototyp 2 (Prompt)"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10047",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "={{ $fromAI('summary', 'Ticket summary/title', 'string') }}",
+        "additionalFields": {
+          "description": "={{ $fromAI('description', 'Ticket description in Jira markdown format', 'string') }}",
+          "labels": "={{ $fromAI('Label_Names_or_IDs', '', 'string').split(',').map(label => label.trim()) }}",
+          "priority": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $fromAI('priority', 'Priority ID (1-5)', 'string', '3') }}"
+          }
+        }
+      },
+      "id": "67cc44b7-fe69-43c4-b567-bd05c3ab2d37",
+      "name": "Jira Create Issue Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -10688,
+        1904
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "issueKey": "={{ $fromAI('issueKey', 'Jira issue key (e.g., PROJ-123)', 'string') }}",
+        "additionalFields": {}
+      },
+      "id": "637c1a90-05ba-48df-8fb3-2f88e8c3c506",
+      "name": "Jira Get Issue Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -10560,
+        1904
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "jql": "={{ $fromAI('jql', 'JQL query to search issues (e.g., project = P2P AND status = Open)', 'string', 'project = P2P ORDER BY created DESC') }}"
+        }
+      },
+      "id": "4ac8f2e4-e317-486d-9ad1-d43cc803435b",
+      "name": "Jira Search Issues Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -10432,
+        1904
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "medium"
+          }
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -10944,
+        1904
+      ],
+      "id": "56161721-cddb-4ba9-9ce5-13582fc57c2e",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Create Issue Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Get Issue Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Search Issues Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ee57bff6-5a4d-4e78-af47-37fad5bce13e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "75e2f6dc1d005b8e9210fd32091fe3612dd0366ca22e680ec82fa70dd8f47f62"
+  },
+  "id": "qjgB8YILuy0DQITR",
+  "tags": []
+}

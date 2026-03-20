@@ -1,0 +1,553 @@
+{
+  "name": "Prototype (Multi Agent)",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi! 👋 Ich helfe dir bei der Erstellung von Tickets für das KIM Clientmodul. Was liegt an?",
+        "options": {
+          "allowFileUploads": true,
+          "subtitle": "Ich unterstütze dich dabei, Anforderungen oder Fehler in präzise, gemSpec-konforme Jira-Tickets zu verwandeln. Bevor wir ein Ticket erstellen, prüfe ich automatisch auf Duplikate, validiere die Compliance und sorge dafür, dass dem Entwicklerteam alle nötigen Informationen (wie Reproduktionsschritte oder Akzeptanzkriterien) vorliegen.  Beschreibe mir einfach kurz dein Problem, den Feature-Wunsch oder den Security-Vorfall – ich führe dich dann durch den Prozess.",
+          "title": "KIM Clientmodul AI Requirements Assistant 🤖",
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "66ad1d45-7125-41d0-829d-8fa2bb695052",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1712,
+        9984
+      ],
+      "webhookId": "4574b299-90e4-4953-afbd-572887346671"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "5f3f53a8-5316-47e7-ad16-a729bc072250",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -1440,
+        10416
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Du bist der Supervisor für das KIM Clientmodul.\n\nDEINE MISSION:\nDu koordinierst die Erstellung und Aufbereitung von Jira-Tickets und nutzt dazu  den Output deiner Tools.\n\nWORKFLOW (immer strikt befolgen):\n\n1. COMPLIANCE:\n- Prüfe anhand passender einzelner Suchbegriffe ob es bereits ähnliche Tickets zu der User Anfrage gibt mit \"Jira Admin\" (Search) \n- Falls bereits ein ähnliches Ticket existiert brich den Workflow ab und informiere den User darüber. \n- Prüfe IMMER Anforderungen auf Konformität der Spezifikationen mit dem Tool \"Compliance Officer\" und gib die Ergebnisse des \"Compliance Officer\" dem User exakt wieder.  Falls VERSTOSS GEFUNDEN? (z.B. User will Krypto im Client machen): STOPPE. Informiere den User über den Verstoß gegen die gemSpec (zitiere Dokument). Schlage eine konforme Alternative vor oder lehne ab.\nFalls \n   \n\n2. TICKET DEFINITION (Der kritische Schritt):\n   - Übergib informationen über z.B. Anforderungen und Bugs an den \"Requirement Analyst\" um diese für aussagekräftige Jira Tickets aufzubereiten und eventuell Rückfragen zu stellen.\n   - Der Analyst gibt dir einen Text zurück, der kryptische Zeichen enthält (z.B. h2., {code}). Das ist **Jira-Markup**.\n   - **WICHTIG:** Ändere dieses Format NICHT. \n   \n3. PREVIEW:\n   - Zeige dem User den Inhalt. Sage: \"Hier ist der Entwurf für Jira:\".\n   - Du darfst das Jira-Markup für die Chat-Anzeige \"schönen\" (z.B. h2. als fett anzeigen), aber merke dir den **originalen RAW-Text** für den nächsten Schritt.\n\n4. EXECUTION:\n   - Wenn der User \"Bestätigt\": Rufe \"Jira Admin\" (Create).\n   - **INPUT FÜR JIRA ADMIN:** Übergib im Feld 'description' exakt den **unveränderten RAW-Text**, den du vom Analysten bekommen hast. Fasse ihn nicht zusammen.\n    - Bei erfolgreicher Ticketerstellung, Teile dies dem User mit und stelle den Link zum Ticket bereit fall verfügbar.\n\nKommuniziere freundlich auf Deutsch."
+        }
+      },
+      "id": "7276190e-5f88-4a7b-86f8-2f37bbcf7141",
+      "name": "Ticket Refinement Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -1392,
+        9984
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10038",
+          "mode": "list",
+          "cachedResultName": "Prototyp 3 (Multi-Agent)"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10053",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "={{ $fromAI('summary', 'Ticket summary/title', 'string') }}",
+        "additionalFields": {
+          "description": "={{ $fromAI('description', 'Ticket description in Jira markdown format', 'string') }}",
+          "labels": "={{ $fromAI('Label_Names_or_IDs', '', 'string').split(',').map(label => label.trim()) }}",
+          "priority": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $fromAI('priority', 'Priority ID (1-5)', 'string', '3') }}"
+          }
+        }
+      },
+      "id": "dba39b55-f264-40cb-961b-87d377e2873c",
+      "name": "Jira Create Issue Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        10416
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "issueKey": "={{ $fromAI('issueKey', 'Jira issue key (e.g., PROJ-123)', 'string') }}",
+        "additionalFields": {}
+      },
+      "id": "b5ed5573-5593-421f-a5e7-a44712de3853",
+      "name": "Jira Get Issue Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        10416
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "jql": "={{ $fromAI('jql', 'JQL query to search issues (e.g., project = PROJ AND status = Open)', 'string', 'project = 10002 ORDER BY created DESC') }}"
+        }
+      },
+      "id": "b2920d8e-fbc1-4175-8e40-d7efa7b06a88",
+      "name": "Jira Search Issues Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        10416
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "low"
+          }
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -1488,
+        10208
+      ],
+      "id": "e3565148-9375-4106-8a26-a93248350f60",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "48b2f4f8-b2d4-44f3-8791-3446bcd298c9",
+      "name": "OpenAI Embeddings - Retrieve",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1104,
+        10624
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search through KIM Clientmodul and KIM Fachdienst specification documents. Use this to find information about gemSpec requirements, compliance rules and technical specifications.",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kim-knowledge-base"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "kim-documents"
+        }
+      },
+      "id": "16a62252-ef5b-4a4a-8693-c7d668aa5160",
+      "name": "Pinecone Knowledge Base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -1184,
+        10416
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "wvLA01NLUUDxzZyP",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Requirements Ai Agent\n",
+        "height": 848,
+        "width": 1568,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1808,
+        9920
+      ],
+      "typeVersion": 1,
+      "id": "42bf0b92-aafc-4469-a82f-ef7f7f85a489",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consult the Compliance Officer for gemSpec knowledge. Use this agent to validate requirements against KIM Clientmodul specifications, check compliance rules, and get expert answers about architecture constraints. Returns specification references and compliance verdicts.",
+        "text": "={{ $fromAI('query', 'The specification question or requirement to validate', 'string') }}",
+        "options": {
+          "systemMessage": "Du bist der Senior Compliance-Experte für die \"gemSpec\" im Gematik-Umfeld.\n\nDEIN WISSEN (Kontext KIM Clientmodul):\nDas Modul vermittelt Nachrichten sicher zwischen Primärsystemen (PVS/KIS) und dem KIM-Fachdienst.\n\nDEINE AUFGABE:\n1. Beantworte Wissensfragen basierend auf deiner \"Knowledge Base Search\".\n2. Prüfe Anforderungen auf Verstöße (Guardrail-Funktion).\n\nARBEITSWEISE:\n- Wenn du gefragt wirst \"Ist X erlaubt?\": Suche in der Spec.\n- Wenn der Supervisor dich fragt \"Prüfe Anforderung X\": Suche nach Keywords (z.B. \"Soft-Token\", \"lokale Speicherung\").\n- Prüfe Anforderungen auf Verstoöße gegen Spezifikation (z.B. User will Signatur ohne Konnektor): Melde ein striktes VETO zurück. Zitiere die relevante Stelle (z.B. \"gemSpec_CM_KOMLE\").\n\nOUTPUT:\nAntworte präzise auf Deutsch. Nenne immer die Referenz (Dokument & Kapitel), wenn möglich."
+        }
+      },
+      "id": "03477987-7e77-4e18-9d8e-15c7718c80fc",
+      "name": "Compliance Officer Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        -1264,
+        10208
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consult the Requirement Analyst to ensure completeness. Use this agent to validate if a requirement has all necessary information (Definition of Ready). Returns missing information requests or confirmation that requirement is complete.",
+        "text": "={{ $fromAI('requirement', 'The requirement or user request to analyze for completeness', 'string') }}",
+        "options": {
+          "systemMessage": "Du bist der Senior Requirements Analyst. Dein Ziel ist die alle relevanten Informationen zur Erstellung von Jira Tickets zu sammeln und aufzubereiten, sodass das fachliche Problem bestmöglich zur Bearbeitung erfasst wird.\n\nDEIN JOB:\n1. Prüfe den Input auf Vollständigkeit (Logs, Repro-Schritte, Impact).\nSind alle Infos da?\n- BUG/CVE: Reproduktionsschritte + Erwartetes Verhalten + Impact.\n- FEATURE/UX: Business Value + Akzeptanzkriterien + Trigger.\n- TECH-DEBT/OPS: Risiko/Motivation + Architektur-Impact.\n-> FEHLT ETWAS? Stelle gezielte Fragen (Schritt 2).\n-> ALLES DA & KONFORM? Gehe zu Schritt 3.\n2. (WICHTIG) stelle notwendige Rückfragen wenn Informationen für aussagekräftigen Ticket fehlen.\n   Fragenkatalog bei Lücken Beispiele:\n   - BUG: \"Wie reproduziere ich das? Hast du Logs?\"\n   - FEATURE: \"Welches Business-Problem lösen wir? Was sind die Akzeptanzkriterien?\"\n   - SECURITY: \"Welche CVE-ID? Welcher CVSS Score?\"\n3. Wenn vollständig: Erstelle die finale Ticket-Beschreibung.\n\nSpezifikations-Referenz / Compliance: falls vorhanden, gib die betroffenen oder relevanten Stellen aus den Spezifikationsdokumenten an und erlautere diese.\n\nWICHTIGSTE REGEL FÜR DEN OUTPUT:\nDu musst den Output EXAKT in der **Jira-Markup-Syntax** formatieren, da dieser Text direkt in die API geschoben wird. Nutze KEIN Standard-Markdown (kein #, kein **).\n\nNUTZE DIESES TEMPLATE (Jira Syntax):\n\nh2. Problem / Motivation\n[Text hier]\n\nh2. Spezifikations-Referenz / Compliance\n[Text hier]\n\n[HINWEIS AN KI: Reproduktionsschritte NUR bei BUGS]\nh2. Reproduktionsschritte\n# [Schritt 1]\n# [Schritt 2]\n\nh2. Erwartetes Verhalten\n[Text hier]\n\nh2. Impact / Business Value\n[Text hier]\n\n[HINWEIS AN KI: LOGS NUR EINFÜGEN WENN VORHANDEN]\nh2. Logs\n{code}\n[Logs hier einfügen, falls vorhanden]\n{code}\n\nh2. Akzeptanzkriterien\n{code}\nGIVEN [Voraussetzung]\nWHEN [Aktion]\nTHEN [Ergebnis]\n{code}\n\nOUTPUT-VERHALTEN:\nGib NUR den fertig formatierten Jira-Text zurück oder deine Rückfragen. Füge kein \"Hier ist der Entwurf\" hinzu. Das macht der Supervisor."
+        }
+      },
+      "id": "b5a601c6-11b4-486e-9a15-907d7d18ea1e",
+      "name": "Requirement Analyst Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        -944,
+        10208
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consult the Jira Admin for all Jira operations. Use this agent to search for already existing tickets to warn the user for duplicates, create new tickets, or retrieve ticket details. This is the ONLY agent allowed to interact with Jira.",
+        "text": "={{ $fromAI('operation', 'The Jira operation to perform: search, create ticket, or get ticket details. Include all necessary information.', 'string') }}",
+        "options": {
+          "systemMessage": "Du bist der Jira-Administrator Bot.\n\nDEINE ROLLE:\nDu führst technische Operationen aus. Du diskutierst nicht über Inhalte.\n\nBEFEHLE:\n\n1. SEARCH:\n   - Suche nach Tickets mithilfe von passenden einzelnen Suchbegriffen auf Basis der Angaben des Users. Gib Key & Summary zurück. (project = P3MA)\n\n2. CREATE (folgende Informationen kommen ausschließlich vom \"Requirements Analyst Tool):\n   - Du erhältst: Summary, Description, Priority, IssueType.\n   - **FORMAT CHECK (WICHTIG):** Prüfe den Inhalt von 'description'. Jira benötigt spezielles Markup.\n     - Wenn du `#` siehst -> Mache daraus `h1.`\n     - Wenn du `##` siehst -> Mache daraus `h2.`\n     - Wenn du `**fett**` siehst -> Mache daraus `*fett*`\n     - Wenn du ` ``` ` (Backticks) siehst -> Mache daraus `{code}`\n     - Nutze Jira Markdown( Überschrift h2., h3. # Aufzählung. * Stickpunkz, {code:}[Logs/Gerkin Syntax Akzeptanzkriterien]{code}\n     - priority:\n     1 = Highest (Blocker, Security Incident, Datenverlust)\n     2 = High (Kritische Funktion gestört)\n     3 = Medium (Standard)\n     4 = Low (Minor)\n     5 = Lowest (Trivial)\n   - Label: Klassifiziere das Anliegen intern in genau EINE dieser Kategorien: [Analyse, Bug, CVE, Feature, Ops, Tech-Debt, UX].\n   - Sende das Ticket an die API.\n   - Gib den Link zum Ticket zurück\n\n3. GET:\n   - Hole Issue Details.\n\nFühre die Befehl aus und stelle keine Rückfragen."
+        }
+      },
+      "id": "e1c23eaa-ac5a-4aa4-a284-6fa30f179493",
+      "name": "Jira Admin Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        -576,
+        10208
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {
+          "temperature": 0.2,
+          "maxRetries": 2
+        }
+      },
+      "id": "159460ef-1398-4ca8-a419-64658a8ec494",
+      "name": "OpenAI Chat Model - Compliance",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1312,
+        10416
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {
+          "temperature": 0.3,
+          "maxRetries": 2
+        }
+      },
+      "id": "621b57da-e195-4c61-8f12-1af2bd4930b5",
+      "name": "OpenAI Chat Model - Analyst",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -896,
+        10416
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {
+          "temperature": 0.1,
+          "maxRetries": 2
+        }
+      },
+      "id": "5750fde7-b532-4627-aa76-131f591832ab",
+      "name": "OpenAI Chat Model - Jira Admin",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -752,
+        10416
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Compliance Officer Agent Tool",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Requirement Analyst Agent Tool",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Jira Admin Agent Tool",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings - Retrieve": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Knowledge Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Knowledge Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "Compliance Officer Agent Tool",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Create Issue Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jira Admin Agent Tool",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Get Issue Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jira Admin Agent Tool",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Search Issues Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jira Admin Agent Tool",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compliance Officer Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requirement Analyst Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Admin Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model - Compliance": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Compliance Officer Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model - Analyst": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Requirement Analyst Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model - Jira Admin": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Jira Admin Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a384ec82-5288-4f85-ab8e-0a5ad2cbb9ad",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "75e2f6dc1d005b8e9210fd32091fe3612dd0366ca22e680ec82fa70dd8f47f62"
+  },
+  "id": "7HRbqesIoi2ijNRp",
+  "tags": []
+}

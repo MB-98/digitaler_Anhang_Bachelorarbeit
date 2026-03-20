@@ -1,0 +1,726 @@
+{
+  "name": "Upload Data to KIM RAG",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "28e15826-a8a1-4662-ae03-9756f7bbff76",
+      "name": "Manual Trigger - Bulk Load Files",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file_name",
+                "value": "={{ $('Download .md Files for Bulk Load').item?.json?.name }}"
+              },
+              {
+                "name": "file_id",
+                "value": "={{ $('Download .md Files for Bulk Load').item?.json?.id }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "7f29264a-5937-4385-96f8-6a3e1358e7f4",
+      "name": "Document Loader1",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "chunkOverlap": 200,
+        "options": {
+          "splitCode": "markdown"
+        }
+      },
+      "id": "f5f55985-cbd7-4ebb-aa92-f287db95ebb9",
+      "name": "Recursive Text Splitter1",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        576,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "1af68c98-27dc-4c27-ac08-8464aa346bd0",
+      "name": "OpenAI Embeddings - Insert1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        176
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kim-knowledge-base"
+        },
+        "options": {
+          "pineconeNamespace": "kim-documents"
+        }
+      },
+      "id": "b3ee2316-1b3e-4a13-aa77-d47f6a54173f",
+      "name": "Pinecone Insert Documents1",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        -48
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "wvLA01NLUUDxzZyP",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1ljYXbAcAbiex5NiqhJnN-2pMG75SI02B",
+            "mode": "list",
+            "cachedResultName": "Gematik Spec Html",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1ljYXbAcAbiex5NiqhJnN-2pMG75SI02B"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {}
+      },
+      "id": "2ad87dcf-63f4-4f44-a782-1909757f7e2a",
+      "name": "List Files from KIM CM Folder1",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -688,
+        -32
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s2ed0ZV6lPd0ZfgC",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "html_file"
+        }
+      },
+      "id": "fd06a43e-6079-406c-81d7-b953c5ac682e",
+      "name": "Download Files for Bulk Load",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -464,
+        -32
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s2ed0ZV6lPd0ZfgC",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "4fdcc3bd-25aa-4399-ba82-c37892a35b52",
+      "name": "Loop Over Files",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -256,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "html_file"
+        }
+      },
+      "id": "de54c1be-38a1-4fd1-9aef-aa6e0712364b",
+      "name": "Download .md Files for Bulk Load",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        -48
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s2ed0ZV6lPd0ZfgC",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "15Bkpxyg_pmTBXDrpkVhiI8__tL8nS765",
+            "mode": "list",
+            "cachedResultName": "Converted Markdown",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/15Bkpxyg_pmTBXDrpkVhiI8__tL8nS765"
+          },
+          "includeTrashed": false
+        },
+        "options": {}
+      },
+      "id": "48c72197-35c9-4a8f-a439-1c80755c2f4e",
+      "name": "List Files from .md Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        0,
+        -48
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s2ed0ZV6lPd0ZfgC",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "tJqyVN4y8EBjMBlv",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tJqyVN4y8EBjMBlv",
+          "cachedResultName": "Requirements AI Assist — Convert html to markdown"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "c101cb98-cfa7-485a-9d71-12cf3c486960",
+      "name": "Convert html to markdown",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file_name",
+                "value": "={{ $('Download File from Drive2').item?.json?.name }}"
+              },
+              {
+                "name": "file_id",
+                "value": "={{ $('Download File from Drive2').item?.json?.id }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "e64453c6-6f1f-48b1-acee-0acbbd1bb2be",
+      "name": "Document Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "chunkOverlap": 200,
+        "options": {}
+      },
+      "id": "2ffc3dd9-ef25-414d-b7e3-ce7abdb227c8",
+      "name": "Recursive Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        832,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "9ffeed31-2c8f-4cda-bd6c-0f09d16d6345",
+      "name": "OpenAI Embeddings - Insert",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        832
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1q3xaA22KcJ8r_BracnpswfQTTeBwVfcg",
+          "mode": "list",
+          "cachedResultName": "Pinecone File Import ",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1q3xaA22KcJ8r_BracnpswfQTTeBwVfcg"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "id": "b64b7616-9e9d-4e73-a6a6-f82de92d9519",
+      "name": "Google Drive Trigger - New KIM CM Documents",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        608
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s2ed0ZV6lPd0ZfgC",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kim-knowledge-base"
+        },
+        "options": {
+          "pineconeNamespace": "kim-documents"
+        }
+      },
+      "id": "93e37741-2c25-4390-ab32-d6aa980a556f",
+      "name": "Pinecone Insert Documents",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        656,
+        608
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "wvLA01NLUUDxzZyP",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {}
+      },
+      "id": "127ade8c-533f-44b8-95f0-c266f1a1465a",
+      "name": "Download File from Drive2",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        400,
+        608
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s2ed0ZV6lPd0ZfgC",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "name",
+        "options": {}
+      },
+      "id": "d1addfea-80fb-4feb-9b9d-dd0ce3b7a122",
+      "name": "Remove Duplicate Files",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kim-knowledge-base"
+        },
+        "prompt": "={{ $json.name }}",
+        "topK": 1,
+        "options": {
+          "pineconeNamespace": "kim-documents"
+        }
+      },
+      "id": "68d4bb69-5e2f-4b11-93c2-da3335dfff9f",
+      "name": "Check Files in Pinecone",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -176,
+        608
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "wvLA01NLUUDxzZyP",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d9290910-2089-4fcb-9b85-7ad7fc9debcf",
+      "name": "OpenAI Embeddings - Check",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -112,
+        832
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xMS0EFeSZjjouGSU",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Filter out files that already exist in Pinecone\n// by checking if the vector store returned any results with high similarity score (>0.9)\n\nconst items = $input.all();\nconst filteredItems = [];\n\nfor (const item of items) {\n  // Check if there are any search results from Pinecone\n  const searchResults = item.json.searchResults || [];\n  \n  // Check if any result has a high similarity score (>0.9)\n  const hasHighSimilarity = searchResults.some(result => {\n    const score = result.score || 0;\n    return score > 0.9;\n  });\n  \n  // Only include items that don't have high similarity matches\n  if (!hasHighSimilarity) {\n    filteredItems.push(item);\n  }\n}\n\nreturn filteredItems;"
+      },
+      "id": "889a0a01-dd30-403f-829b-ea060c9b2e1d",
+      "name": "Filter Files Not in Pinecone",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        608
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger - Bulk Load Files": {
+      "main": [
+        [
+          {
+            "node": "List Files from KIM CM Folder1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Loader1": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Insert Documents1",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Text Splitter1": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Document Loader1",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings - Insert1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Insert Documents1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Files from KIM CM Folder1": {
+      "main": [
+        [
+          {
+            "node": "Download Files for Bulk Load",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Files for Bulk Load": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Files": {
+      "main": [
+        [
+          {
+            "node": "List Files from .md Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Convert html to markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download .md Files for Bulk Load": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Insert Documents1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Files from .md Folder": {
+      "main": [
+        [
+          {
+            "node": "Download .md Files for Bulk Load",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert html to markdown": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Insert Documents",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Document Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings - Insert": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Insert Documents",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger - New KIM CM Documents": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicate Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download File from Drive2": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Insert Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicate Files": {
+      "main": [
+        [
+          {
+            "node": "Check Files in Pinecone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Files in Pinecone": {
+      "main": [
+        [
+          {
+            "node": "Filter Files Not in Pinecone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings - Check": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Check Files in Pinecone",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Files Not in Pinecone": {
+      "main": [
+        [
+          {
+            "node": "Download File from Drive2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "22d78d08-e20b-48bf-9393-e34b90e8b38b",
+  "meta": {
+    "instanceId": "75e2f6dc1d005b8e9210fd32091fe3612dd0366ca22e680ec82fa70dd8f47f62"
+  },
+  "id": "rcY5BYJBlwhgoRyW",
+  "tags": []
+}

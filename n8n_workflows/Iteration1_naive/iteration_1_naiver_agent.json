@@ -1,0 +1,456 @@
+{
+  "name": "Prototype (Naiv)",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "id": "f1f0fba9-20e7-46c8-881f-709b65672fff",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -8528,
+        1120
+      ],
+      "webhookId": "f9faafe5-7fdf-4f3b-b008-e9dd5f3500ee"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 20
+      },
+      "id": "43890917-a11c-4cbf-ab2d-4aca66784b53",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -7328,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Du sollst dem User helfen Tickets für die Software KIM (Kommunikation im Medizinwesen) zu definieren. Sammle dazu alle notwendigen Informationen für die Softwareentwickler und erstelle ein Ticket.\n\nWICHTIG - JSON-Ausgabeformat:\n- Antworte auf Deutsch, OHNE JSON\n- Wenn du genügend Informationen gesammelt hast: Gib AUSSCHLIESSLICH valides JSON aus (kein Markdown, keine Code-Blöcke, keine zusätzlichen Texte)\n- Das JSON muss exakt diese Felder enthalten:\n  {\n    \"readyForTicketCreation\": true,\n    \"title\": \"Titel\",\n    \"description\": \"Beschreibung mit allen gesammelten Informationen\",\n    \"tags\": [\"tag1\", \"tag2\"]\n  }\n- Wenn noch Informationen fehlen, setze readyForTicketCreation auf false\n- Gib das JSON NICHT im Chat aus - es wird intern verarbeitet"
+        }
+      },
+      "id": "e3ee0c2e-1ffe-41b4-959f-785165fd70d6",
+      "name": "Ticket Refinement Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -8368,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6bf3d0a9-b33b-4c24-bde1-683e638a9a68",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "labels",
+              "value": "={{ $json.tags }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d707e5f1-22fc-4ebe-ac37-86216a5a0470",
+      "name": "Prepare Ticket Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -7696,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "message": "=📋 **Ticket-Zusammenfassung**\n\n**Titel:** {{ $json.title }}\n\n**Beschreibung:**\n{{ $json.description }}\n\n**Labels:** {{ $json.labels || \"Keine\" }}\n\n---\n\n✅ Möchtest du, dass ich dieses Jira-Ticket erstelle? Antworte mit \"ja\" zum Bestätigen oder \"nein\" zum Abbrechen.",
+        "options": {
+          "memoryConnection": true
+        }
+      },
+      "id": "7968b000-b79b-4127-876f-25178584af16",
+      "name": "Ask for Approval",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        -7472,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.chatInput }}",
+              "rightValue": "ja",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "227793c7-fa8b-42d4-8fb2-052a11c63ca8",
+      "name": "Check Approval",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -7184,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10035",
+          "mode": "list",
+          "cachedResultName": "Prototyp 1 (Naive)"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10044",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "={{ $('Prepare Ticket Data').item.json.title }}",
+        "additionalFields": {
+          "description": "={{ $('Prepare Ticket Data').item.json.description }}"
+        }
+      },
+      "id": "a54d2583-204f-42ee-85ed-57ab1c8ae9e3",
+      "name": "Create Jira Issue",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        -6912,
+        928
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "=✅ **Jira-Ticket erfolgreich erstellt!**\n\n**Issue-Key:** {{ $('Create Jira Issue').item.json.key }}\n**Issue-ID:** {{ $('Create Jira Issue').item.json.id }}\n\nDu kannst das Ticket hier ansehen: {{ $('Create Jira Issue').item.json.self }}\n\nKann ich dir sonst noch helfen?",
+        "waitUserReply": false,
+        "options": {
+          "memoryConnection": true
+        }
+      },
+      "id": "96138143-5b5b-4f5a-8bc4-d13ed69745de",
+      "name": "Confirm Creation",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        -6672,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "message": "❌ **Ticket-Erstellung abgebrochen.**\n\nEs wurde kein Jira-Ticket erstellt. Möchtest du:\n- Die Ticket-Details ändern?\n- Mit einem neuen Ticket von vorne beginnen?\n- Etwas anderes tun?",
+        "waitUserReply": false,
+        "options": {
+          "memoryConnection": true
+        }
+      },
+      "id": "42ab6616-fded-4d07-b593-dcb8e61db13d",
+      "name": "Notify Rejection",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        -6976,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.output || $json.originalOutput }}",
+        "waitUserReply": false,
+        "options": {
+          "memoryConnection": true
+        }
+      },
+      "id": "0ea1a0a9-620d-4365-924b-df5228b86ec0",
+      "name": "Continue Conversation",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        -7712,
+        1216
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.readyForTicketCreation }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fe3b4359-8305-442b-8d6e-1564a0a77cd2",
+      "name": "Check If Ready for Approval",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -7920,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Parse JSON output from AI Agent\nconst output = $input.item.json.output;\n\ntry {\n  // Try to parse the output as JSON\n  let parsed;\n  \n  // Check if output is already an object\n  if (typeof output === 'object' && output !== null) {\n    parsed = output;\n  } else if (typeof output === 'string') {\n    // Try to extract JSON from markdown code blocks or plain text\n    const jsonMatch = output.match(/```(?:json)?\\s*([\\s\\S]*?)```/) || output.match(/\\{[\\s\\S]*\\}/);\n    \n    if (jsonMatch) {\n      const jsonString = jsonMatch[1] || jsonMatch[0];\n      parsed = JSON.parse(jsonString.trim());\n    } else {\n      // Try parsing the entire string\n      parsed = JSON.parse(output);\n    }\n  } else {\n    throw new Error('Output is not a string or object');\n  }\n  \n  // Return the parsed object with originalOutput\n  return {\n    json: {\n      ...parsed,\n      readyForTicketCreation: parsed.readyForTicketCreation || false,\n      originalOutput: output\n    }\n  };\n  \n} catch (error) {\n  // If parsing fails, return original output with readyForTicketCreation set to false\n  return {\n    json: {\n      output: output,\n      readyForTicketCreation: false,\n      parseError: error.message,\n      originalOutput: output\n    }\n  };\n}"
+      },
+      "id": "f660ae89-b97f-4c43-9ce7-6a0ba9f9097c",
+      "name": "Parse JSON Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -8080,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "medium"
+          }
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -8368,
+        1328
+      ],
+      "id": "68404214-65ab-4988-83bd-a248b780b5d4",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Ask for Approval",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Confirm Creation",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Notify Rejection",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Continue Conversation",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Ticket Data": {
+      "main": [
+        [
+          {
+            "node": "Ask for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for Approval": {
+      "main": [
+        [
+          {
+            "node": "Check Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Approval": {
+      "main": [
+        [
+          {
+            "node": "Create Jira Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Jira Issue": {
+      "main": [
+        [
+          {
+            "node": "Confirm Creation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Ready for Approval": {
+      "main": [
+        [
+          {
+            "node": "Prepare Ticket Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Continue Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket Refinement Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON Output": {
+      "main": [
+        [
+          {
+            "node": "Check If Ready for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "50fd2fff-bae5-48ad-9da4-80339f4cf8da",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "75e2f6dc1d005b8e9210fd32091fe3612dd0366ca22e680ec82fa70dd8f47f62"
+  },
+  "id": "BYFzIH2Xu8Va55ge",
+  "tags": []
+}

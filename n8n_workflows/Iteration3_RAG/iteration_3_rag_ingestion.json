@@ -1,0 +1,128 @@
+{
+  "name": "Convert html to markdown",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "createFromText",
+        "content": "={{ $json.data }}",
+        "name": "={{ $('Process Single File Trigger').item.json.name + \".md\" }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "15Bkpxyg_pmTBXDrpkVhiI8__tL8nS765",
+          "mode": "list",
+          "cachedResultName": "Converted Markdown",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/15Bkpxyg_pmTBXDrpkVhiI8__tL8nS765"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        624,
+        -48
+      ],
+      "id": "6815c945-b0f6-4b6e-87f5-ba7f82783766",
+      "name": "Create file from text",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s2ed0ZV6lPd0ZfgC",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "html_file",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        176,
+        -48
+      ],
+      "id": "3f80dffb-2c20-489e-b3fd-cc18b3416ad6",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "html": "={{ $json.data }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -48
+      ],
+      "id": "b94c0bdd-6860-4f99-8ed8-3744a310d2b3",
+      "name": "Markdown",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "173dd980-d556-4926-b646-26dc3d30ddc4",
+      "name": "Process Single File Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -48,
+        -48
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown": {
+      "main": [
+        [
+          {
+            "node": "Create file from text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Single File Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "98b3eb43-c6de-4652-a0b5-2cb5f147ed8b",
+  "meta": {
+    "instanceId": "75e2f6dc1d005b8e9210fd32091fe3612dd0366ca22e680ec82fa70dd8f47f62"
+  },
+  "id": "tJqyVN4y8EBjMBlv",
+  "tags": []
+}

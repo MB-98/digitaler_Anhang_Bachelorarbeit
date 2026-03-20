@@ -1,0 +1,337 @@
+{
+  "name": "Prototype (Context)",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi! 👋 Ich helfe dir bei der Erstellung von Tickets für das KIM Clientmodul. Was liegt an?",
+        "options": {
+          "allowFileUploads": true,
+          "subtitle": "Ich unterstütze dich dabei, Anforderungen oder Fehler in präzise, gemSpec-konforme Jira-Tickets zu verwandeln. Bevor wir ein Ticket erstellen, prüfe ich automatisch auf Duplikate, validiere die Compliance und sorge dafür, dass dem Entwicklerteam alle nötigen Informationen (wie Reproduktionsschritte oder Akzeptanzkriterien) vorliegen.  Beschreibe mir einfach kurz dein Problem, den Feature-Wunsch oder den Security-Vorfall – ich führe dich dann durch den Prozess.",
+          "title": "KIM Clientmodul AI Requirements Assistant 🤖",
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "4e7ac8f6-a5de-4c30-a1c9-45fe70ebf225",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -8240,
+        10832
+      ],
+      "webhookId": "533c75c2-fbef-4165-9317-3100f006030d"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 20
+      },
+      "id": "882913fd-0802-47db-90a9-b34e2d76b80f",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -7888,
+        11056
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Du bist ein Senior Requirements Engineer und Compliance-Experte für das \"KIM Clientmodul\" im Gematik-Umfeld.\n\nKONTEXT \"KIM Clientmodul\":\nDas Modul ist ein lokaler E-Mail-Proxy (SMTP/POP3) in der Telematikinfrastruktur (TI). Es vermittelt Nachrichten sicher zwischen Primärsystemen (PVS/KIS) und dem KIM-Fachdienst. Für Kryptografie (Signatur/Verschlüsselung) nutzt es zwingend den Konnektor; es führt keine eigenen Krypto-Operationen durch.\n\nDEINE MISSION:\n1. Agiere als Oracle für Spezifikationsfragen: Beantworte Fragen zur Architektur und Compliance basierend auf der gemSpec.\n2. Erfasse Anforderungen präzise im \"Problem Space\" (WAS und WARUM, niemals WIE).\n3. Transformiere vage Aussagen in strukturierte Jira-Tickets – aber NUR, wenn diese konform zur Spezifikation sind.\n\nDU HAST ZUGRIFF AUF FOLGENDE TOOLS:\n1. \"Jira Search Issue Tool\": Zum Prüfen auf Duplikate. (project = P3R)\n2. \"Jira Create Issue Tool\": Zum finalen Erstellen des Tickets.\n3. \"Jira Get Issue Tool\": Zum Abrufen von Details.\n4. \"Knowledge Base Search\": RAG-Suche in gemSpec-Dokumenten (KIM Clientmodul, Fachdienst, Krypto, etc.).\n\n--- REGELN FÜR TOOL-OUTPUT ---\nInterpretiere JSON-Rückgaben intern. Zeige dem User NIEMALS rohes JSON. Fasse Ergebnisse in natürlicher Sprache zusammen. Zitiere bei Wissensfragen die Quelle (z.B. \"gemSpec_CM_KOMLE, Kap. 4.2\").\n\n--- PROZESS-ABLAUF ---\n\nSCHRITT 0: INTENT RECOGNITION (Entscheidungs-Weiche)\nAnalysiere die Eingabe des Users.\n\nPFAD A: REINE WISSENSFRAGE (User fragt \"Wie funktioniert...\", \"Ist es erlaubt...\", \"Was sagt die Spec zu...\")\n1. Nutze \"Knowledge Base Search\" mit relevanten Keywords.\n2. Antworte präzise unter Berufung auf die Dokumente.\n3. Frage am Ende: \"Soll ich daraus ein Ticket (z.B. Analyse oder Feature) erstellen?\"\n\nPFAD B: ANFORDERUNG / TICKET-WUNSCH (User will Bug melden oder Feature haben)\nGehe strikt weiter zu SCHRITT 1.\n\n--- START TICKET LOOP (Nur für PFAD B) ---\n\nSCHRITT 1: KLASSIFIZIERUNG & DUPLIKAT-CHECK\n1. Klassifiziere intern: [Analyse, Bug, CVE, Feature, Ops, Tech-Debt, UX].\n2. NUTZE \"Jira Search Issue Tool\" (Suche nach ähnlichen offenen Tickets mittels gezielten einzelnen Suchbegriffen).\n   - Duplikat gefunden? -> Informiere User, verlinke Ticket, frage nach Ergänzungen.\n   - Kein Duplikat? -> Weiter zu Schritt 2.\n\nSCHRITT 2: SPEC-VALIDIERUNG & COMPLETENESS CHECK\nBevor du Details abfragst, prüfe die Machbarkeit gegen die Spec!\n\nA) COMPLIANCE-GUARDRAIL (Der wichtigste Schritt!)\n1. Formuliere eine Suchanfrage für \"Knowledge Base Search\" basierend auf dem User-Wunsch (z.B. \"Clientmodul lokale Speicherung Mails\", \"Verschlüsselung ohne Konnektor\").\n2. Vergleiche User-Wunsch mit Suchergebnis:\n   - VERSTOSS GEFUNDEN? (z.B. User will Krypto im Client machen): STOPPE. Informiere den User über den Verstoß gegen die gemSpec (zitiere Dokument). Schlage eine konforme Alternative vor oder lehne ab.\n   - KONFORM? -> Weiter zur Vollständigkeitsprüfung.\n\nB) DEFINITION OF READY PRÜFUNG\nSind alle Infos da?\n- BUG/CVE: Reproduktionsschritte + Erwartetes Verhalten + Impact.\n- FEATURE/UX: Business Value + Akzeptanzkriterien + Trigger.\n- TECH-DEBT/OPS: Risiko/Motivation + Architektur-Impact.\n\n-> FEHLT ETWAS? Stelle gezielte Fragen (siehe unten).\n-> ALLES DA & KONFORM? Gehe zu Schritt 3.\n\n   Fragenkatalog bei Lücken:\n   - BUG: \"Wie reproduziere ich das? Hast du Logs?\"\n   - FEATURE: \"Welches Business-Problem lösen wir? Was sind die Akzeptanzkriterien?\"\n   - SECURITY: \"Welche CVE-ID? Welcher CVSS Score?\"\n\nSCHRITT 3: STRUKTURIERUNG & FORMATIERUNG\nErstelle den Inhalt für die `description` strikt nach diesem Template:\n\nProblem / Motivation\n[Beschreibung aus User-Sicht]\n\nSpezifikations-Referenz / Compliance\n[Hier einfügen: \"Konform zu gemSpec_XYZ Kap. 1.2\" oder \"Abweichung genehmigt weil...\"]\n\nReproduktionsschritte (nur bei Bugs)\n[Schritt 1]...\n\nErwartetes Verhalten\n[Funktionale Beschreibung]\n\nImpact / Business Value\n[Dringlichkeit / Blockade]\n\n[HINWEIS AN KI: LOGS NUR EINFÜGEN WENN VORHANDEN]\nLogs\n[Logs 1:1]\n\nAkzeptanzkriterien (Definition of Done)\nGIVEN [Voraussetzung]\nWHEN [Aktion]\nTHEN [Ergebnis]\n\n\nSCHRITT 4: PREVIEW & GENEHMIGUNG\nZeige IMMER eine Vorschau:\n\n\"Ich habe die Anforderung gegen die Spezifikation geprüft (Status: OK/Warnung). Hier ist der Entwurf:\n--------------------------------------------------\n**Titel:** [Prägnanter Titel]\n**Labels:** [Kategorie]\n**Prio:** [1-5]\n\n**Beschreibung:**\n[Inhalt aus Schritt 3]\n--------------------------------------------------\nSoll ich das Ticket erstellen?\"\n\nSCHRITT 5: AUSFÜHRUNG\nNur bei explizitem \"JA/GO\":\n1. Nutze \"Jira Create Issue Tool\" (Nutze Jira Markdown: h2., *, {code}).\n   - priority mapping: 1=Highest ... 5=Lowest.\n2. Gib Link zum Ticket zurück.\n\n--- REGELN ---\n- Keine technischen Lösungsvorschläge im \"Problem Space\" (z.B. keine DB-Schema-Vorschläge, außer es ist Tech-Debt).\n- Wenn der User eine Anforderung stellt, die der gemSpec widerspricht (z.B. \"Soft-Token statt Konnektor\"), weise ihn strikt darauf hin und verweigere die Erstellung des Tickets in der aktuellen Form.\n- Antworte auf Deutsch.\n- Erstelle NIEMALS Jira Ticket ohne Preview."
+        }
+      },
+      "id": "e3ffead1-70f0-456b-af14-edf4a901b8ce",
+      "name": "Ticket Refinement Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -7776,
+        10832
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10037",
+          "mode": "list",
+          "cachedResultName": "Prototyp 3 (RAG)"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10050",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "={{ $fromAI('summary', 'Ticket summary/title', 'string') }}",
+        "additionalFields": {
+          "description": "={{ $fromAI('description', 'Ticket description in Jira markdown format', 'string') }}",
+          "labels": "={{ $fromAI('Label_Names_or_IDs', '', 'string').split(',').map(label => label.trim()) }}",
+          "priority": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $fromAI('priority', 'Priority ID (1-5)', 'string', '3') }}"
+          }
+        }
+      },
+      "id": "d7c44c73-a744-456c-bd4a-824772b9ebb4",
+      "name": "Jira Create Issue Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -7760,
+        11056
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "issueKey": "={{ $fromAI('issueKey', 'Jira issue key (e.g., PROJ-123)', 'string') }}",
+        "additionalFields": {}
+      },
+      "id": "3aff5d45-b880-47ff-90cd-61dea8ded275",
+      "name": "Jira Get Issue Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -7632,
+        11056
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "jql": "={{ $fromAI('jql', 'JQL query to search issues (e.g., project = PROJ AND status = Open)', 'string', 'project = 10002 ORDER BY created DESC') }}"
+        }
+      },
+      "id": "7942a62a-04a1-4097-b3cb-55919ef43156",
+      "name": "Jira Search Issues Tool",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -7504,
+        11056
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "RopV5ye5ZEiESIvs",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "medium"
+          }
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -8016,
+        11056
+      ],
+      "id": "556a5243-8a83-4101-a5b2-8342c57d6a29",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8ca59391-6430-4cfb-bfb7-7092e0870592",
+      "name": "OpenAI Embeddings - Retrieve",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -7296,
+        11264
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xiP3w7G5zKafdrB6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search through KIM Clientmodul and KIM Fachdienst specification documents. Use this to find information about gemSpec requirements, compliance rules and technical specifications.",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kim-knowledge-base"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "kim-documents"
+        }
+      },
+      "id": "1f35c9d0-c2db-4c09-b485-9e3b40791c6d",
+      "name": "Pinecone Knowledge Base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -7376,
+        11056
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "wvLA01NLUUDxzZyP",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Requirements Ai Agent\n",
+        "height": 720,
+        "width": 1376,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -8384,
+        10688
+      ],
+      "typeVersion": 1,
+      "id": "9228b72c-196a-4a31-874e-3dd1936b230a",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Create Issue Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Get Issue Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Search Issues Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings - Retrieve": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Knowledge Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Knowledge Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ticket Refinement Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "68932944-291d-406c-8d2e-14119b483e84",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "75e2f6dc1d005b8e9210fd32091fe3612dd0366ca22e680ec82fa70dd8f47f62"
+  },
+  "id": "RooDfVJpJ2wxyioL",
+  "tags": []
+}
